@@ -1,17 +1,17 @@
 {
-  "run_iso": "2026-11-28T20:44:17.472684+00:00",
-  "new": 45,
+  "run_iso": "2026-11-29T21:08:23.346321+00:00",
+  "new": 43,
   "dropped": 0,
   "price_drops": 0,
-  "active": 1068,
-  "stale": 374,
-  "unavailable": 641,
+  "active": 1066,
+  "stale": 375,
+  "unavailable": 638,
   "likely_sold": 1,
   "new_by_region": {
-    "discovery_bay": 11,
-    "runaway_bay": 14,
     "upton": 18,
     "mammee_bay": 10,
+    "runaway_bay": 12,
+    "discovery_bay": 10,
     "negril": 6,
     "port_antonio": 1,
     "moneague": 1
@@ -23,10 +23,10 @@
     "millennium": 86,
     "golden_gates": -1,
     "century21_jm": -1,
-    "remax_elite": 1730,
-    "keez": 1618,
+    "remax_elite": 1725,
+    "keez": 1616,
     "sagicor_props": -1,
     "xposure": 1
   },
-  "commit_subject": "daily run 2026-11-28 \u2014 45 new (upton: 18, runaway_bay: 14, discovery_bay: 11, mammee_bay: 10, negril: 6, port_antonio: 1, moneague: 1)"
+  "commit_subject": "daily run 2026-11-29 \u2014 43 new (upton: 18, runaway_bay: 12, mammee_bay: 10, discovery_bay: 10, negril: 6, port_antonio: 1, moneague: 1)"
 }
