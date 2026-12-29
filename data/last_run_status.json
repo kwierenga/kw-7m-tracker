@@ -1,31 +1,32 @@
 {
-  "run_iso": "2026-12-28T23:11:27.261683+00:00",
-  "new": 26,
+  "run_iso": "2026-12-29T20:37:19.680683+00:00",
+  "new": 18,
   "dropped": 0,
-  "price_drops": 0,
-  "active": 1104,
-  "stale": 390,
-  "unavailable": 585,
-  "likely_sold": 5,
+  "price_drops": 1,
+  "active": 1111,
+  "stale": 391,
+  "unavailable": 576,
+  "likely_sold": 0,
   "new_by_region": {
-    "duncans": 7,
-    "discovery_bay": 12,
-    "runaway_bay": 14,
+    "duncans": 5,
+    "discovery_bay": 4,
+    "runaway_bay": 6,
     "mammee_bay": 5,
     "upton": 2,
-    "port_antonio": 1
+    "port_antonio": 1,
+    "negril": 2
   },
   "dropped_by_region": {},
   "sources_counts": {
-    "realtor_com_intl": 620,
+    "realtor_com_intl": 621,
     "cb_jamaica": 7,
-    "millennium": 85,
+    "millennium": 86,
     "golden_gates": -1,
     "century21_jm": -1,
-    "remax_elite": 1697,
-    "keez": 1640,
+    "remax_elite": 1691,
+    "keez": 1642,
     "sagicor_props": -1,
     "xposure": 1
   },
-  "commit_subject": "daily run 2026-12-28 \u2014 26 new (runaway_bay: 14, discovery_bay: 12, duncans: 7, mammee_bay: 5, upton: 2, port_antonio: 1)"
+  "commit_subject": "daily run 2026-12-29 \u2014 18 new (runaway_bay: 6, duncans: 5, mammee_bay: 5, discovery_bay: 4, upton: 2, negril: 2, port_antonio: 1), 1 price drop"
 }
