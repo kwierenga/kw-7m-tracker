@@ -82,3 +82,42 @@ class EscapingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThumbnailTests(unittest.TestCase):
+    """Card photos go through the images.weserv.nl resizer (the sources serve
+    3-4 MB originals for a 140 px box), except hosts that block the proxy,
+    and the <img> keeps the original as its fallback."""
+
+    def test_photo_is_routed_through_the_resizer(self):
+        photo = "https://d3gn0me0q6hs2l.cloudfront.net/photobucket/0001AA89.L01"
+        _, html = _render(new=[_row("A", regions=["upton"], photo=photo)])
+        m = re.search(r'<img class="card-thumb" src="([^"]+)" data-orig="([^"]+)"', html)
+        self.assertIsNotNone(m)
+        self.assertTrue(m.group(1).startswith("https://images.weserv.nl/?url="))
+        self.assertIn("d3gn0me0q6hs2l.cloudfront.net%2Fphotobucket%2F0001AA89.L01", m.group(1))
+        self.assertEqual(m.group(2), photo)
+
+    def test_host_that_blocks_the_resizer_stays_direct(self):
+        photo = "https://d1p6c8qwy766j6.cloudfront.net/storage/abc.jpg"
+        _, html = _render(new=[_row("A", regions=["upton"], photo=photo)])
+        m = re.search(r'<img class="card-thumb" src="([^"]+)"', html)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), photo)
+
+    def test_missing_photo_renders_placeholder(self):
+        _, html = _render(new=[_row("A", regions=["upton"], photo=None)])
+        self.assertNotIn('<img class="card-thumb"', html)
+        self.assertIn('card-thumb-empty', html)
+
+
+class StaleFilterGuardTests(unittest.TestCase):
+    """The "only price drops" toggle is rendered only on a day with a drop, so
+    the page must reset a persisted only-drops pref when the toggle is absent;
+    otherwise every listing is hidden with nothing visible to switch it off."""
+
+    def test_no_drops_means_no_toggle_but_a_reset_guard(self):
+        _, html = _render(new=[_row("A", regions=["upton"])])
+        self.assertNotIn('id="toggle-only-drops"', html)
+        self.assertIn("if (!dropsToggle && filters.onlyDrops)", html)
+        self.assertIn("filters.onlyDrops = false;", html)

@@ -4,6 +4,7 @@ import json
 import re
 from datetime import date, datetime, timezone
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 from jinja2 import Environment
 
@@ -442,6 +443,7 @@ PAGE_TEMPLATE = _JINJA.from_string(
   }
   .filter-bar .filter-counts .star { color: var(--boost); }
   .filter-bar .filter-counts .contacted { color: var(--link); }
+  .filter-bar .filter-counts .filter-warn { color: var(--warn); }
 
   .status-controls {
     display: inline-flex;
@@ -647,7 +649,7 @@ PAGE_TEMPLATE = _JINJA.from_string(
       {% for L in section.new_since_last_run %}
         <li class="card is-new{% if L.keyword_boost %} is-boost{% endif %}"{% if L.track_id %} data-id="{{ L.track_id }}"{% endif %} data-first-seen="{{ L.first_seen_iso }}">
           {% if L.photo_url %}
-          <a class="card-thumb-link" href="{{ L.primary_url }}" tabindex="-1"><img class="card-thumb" src="{{ L.photo_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.classList.add('hidden')"></a>
+          <a class="card-thumb-link" href="{{ L.primary_url }}" tabindex="-1"><img class="card-thumb" src="{{ L.photo_thumb_url }}" data-orig="{{ L.photo_url }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if (this.dataset.orig &amp;&amp; this.src !== this.dataset.orig) { this.src = this.dataset.orig; } else { this.classList.add('hidden'); }"></a>
           {% else %}
           <div class="card-thumb-empty"></div>
           {% endif %}
@@ -911,6 +913,9 @@ PAGE_TEMPLATE = _JINJA.from_string(
     if (n.interested) parts.push('<span class="star">⭐ ' + n.interested + ' interested</span>');
     if (n.contacted) parts.push('<span class="contacted">✉ ' + n.contacted + ' contacted</span>');
     if (n.dismissed) parts.push(n.dismissed + ' dismissed');
+    if (filters.onlyInterested && !n.interested) {
+      parts.push('<span class="filter-warn">"Only interested" is on but nothing is starred yet, so no listings show — untick it</span>');
+    }
     el.innerHTML = parts.join(' &middot; ');
   }
 
@@ -965,6 +970,13 @@ PAGE_TEMPLATE = _JINJA.from_string(
   bindFilter('filter-only-interested', 'onlyInterested');
 
   var dropsToggle = document.getElementById('toggle-only-drops');
+  if (!dropsToggle && filters.onlyDrops) {
+    // The toggle is only rendered on a day that has a price drop. A persisted
+    // "only drops" pref from such a day would otherwise hide every listing
+    // today with no visible control to switch it off (seen 2027-01-01).
+    filters.onlyDrops = false;
+    writeJSON(FILTER_KEY, filters);
+  }
   if (dropsToggle) {
     function syncDropsToggle() {
       dropsToggle.setAttribute('aria-pressed', filters.onlyDrops ? 'true' : 'false');
@@ -1166,6 +1178,31 @@ def _safe_url(url: object) -> str:
     return ""
 
 
+# Listing photos are the sources' originals squeezed into a 140 px box: keez
+# serves the same 3-4 MB file for every "size" and remax_elite's CDN has no
+# smaller variant, so the 22 new cards of 2027-01-01 pulled 58 MB and the
+# thumbnails sat grey for a long time. Route them through the public
+# images.weserv.nl resizer (~20 KB each). A host that refuses the proxy is
+# listed in THUMB_DIRECT_HOSTS and keeps its original URL; the <img> also
+# falls back to the original when the proxied request fails.
+THUMB_PROXY = "https://images.weserv.nl/?url={url}&w=320&h=240&fit=cover&output=webp&q=75"
+THUMB_DIRECT_HOSTS = frozenset({
+    "d1p6c8qwy766j6.cloudfront.net",  # remax_elite: answers 403 to the proxy
+})
+
+
+def _thumb_url(photo_url: str) -> str:
+    """Resizer URL for a listing photo, or the photo itself for a host that
+    blocks the resizer. "" stays ""."""
+    if not photo_url:
+        return ""
+    host = (urlsplit(photo_url).hostname or "").lower()
+    if host in THUMB_DIRECT_HOSTS:
+        return photo_url
+    bare = photo_url.split("://", 1)[1]
+    return THUMB_PROXY.format(url=quote(bare, safe=""))
+
+
 def _row_to_view(
     row: dict,
     price_drops: dict[str, tuple[int, int]] | None = None,
@@ -1176,6 +1213,7 @@ def _row_to_view(
     paired = [(src, _safe_url(url)) for src, url in zip(sources, urls)]
     paired.sort(key=lambda sv: SOURCE_RANK.get(sv[0], 99))
     out["photo_url"] = _safe_url(row.get("photo_url"))
+    out["photo_thumb_url"] = _thumb_url(out["photo_url"])
     if paired:
         out["primary_source"] = paired[0][0]
         out["primary_url"] = paired[0][1]

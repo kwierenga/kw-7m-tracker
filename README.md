@@ -187,6 +187,14 @@ Cards on most sites only name a district and parish, and a parish centroid is a 
 
 Price drops, and the "recent price change keeps an old listing active" rule, compare the source's own asking amount rather than our USD conversion, and ignore moves under 2% (`MIN_PRICE_CHANGE_PCT` in [`src/store.py`](src/store.py)). Comparing converted USD turned daily exchange-rate movement into 100+ phantom drops. The daily FX fetch also holds back any single-day jump over 5% until the next day's fetch confirms it ([`src/fx.py`](src/fx.py)).
 
+### Card photos go through a resizer
+
+The sources hand out their original photos (keez serves the same 3-4 MB file for every "size"; remax_elite's CDN has no smaller variant), and the digest shows them in a 140 px box, so a day's new cards pulled ~60 MB and the thumbnails sat grey for a long time. [`src/digest.py`](src/digest.py) routes each photo through the public `images.weserv.nl` resizer (`THUMB_PROXY`, ~20 KB per thumbnail). A CDN that answers 403 to the proxy goes in `THUMB_DIRECT_HOSTS` and keeps its original URL (remax_elite's does), and every `<img>` falls back to the original via `data-orig` if the proxied request fails, so the resizer being down degrades to today's heavy page rather than to missing photos.
+
+### Every persisted client-side filter must stay switchable off
+
+The page keeps its view filters in `localStorage`. The "only price drops" toggle is only rendered on a day that has a drop, so a persisted only-drops preference would hide every listing on the next drop-free day with nothing visible to turn it off (this happened on 2027-01-01: the page looked like it had stopped loading homes). The script resets that preference when the toggle is absent, and warns next to the filter checkboxes when "Only interested" is on with nothing starred. Any new filter needs the same treatment: render its control whenever it can be active, or reset it when the control is missing.
+
 ### Mapbox token gotcha for fixtures
 
 When committing saved HTML as test fixtures, GitHub push protection blocks the push because Jamaican real-estate sites embed **Mapbox public tokens** in their HTML for map widgets. Strip them before committing fixtures with a regex like `(?:pk|sk)\.[A-Za-z0-9_.\-]{40,}` → `REDACTED_TOKEN`.
